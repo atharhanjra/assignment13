@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log In</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 16px; }
+        .card { max-width: 380px; margin: 40px auto; background: #fff; padding: 24px;
+                border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
+        h1 { margin-top: 0; font-size: 1.5rem; }
+        label { display: block; margin-top: 12px; font-weight: bold; }
+        input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+        button { width: 100%; margin-top: 20px; padding: 10px; background: #2563eb; color: #fff;
+                 border: none; border-radius: 4px; font-size: 1rem; cursor: pointer; }
+        .success { color: #15803d; }
+        .error { color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>Log in</h1>
+        <form id="login-form" novalidate>
+            <label for="email">Email</label>
+            <input id="email" type="email">
+
+            <label for="password">Password</label>
+            <input id="password" type="password">
+
+            <button type="submit">Log in</button>
+        </form>
+        <p id="message"></p>
+        <p>New here? <a href="/register">Create an account</a></p>
+    </main>
+
+    <script>
+        const form = document.getElementById('login-form');
+        const message = document.getElementById('message');
+
+        function showMessage(text, isError) {
+            message.textContent = text;
+            message.className = isError ? 'error' : 'success';
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            // Minimal client-side checks
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showMessage('Please enter a valid email address.', true);
+                return;
+            }
+            if (password.length === 0) {
+                showMessage('Please enter your password.', true);
+                return;
+            }
+
+            const response = await fetch('/users/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password }),
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                showMessage(data.error || 'Login failed.', true);
+                return;
+            }
+
+            // Save the JWT so later requests can prove who the user is
+            localStorage.setItem('token', data.access_token);
+
+            // Use the token for an authenticated request to the server
+            const meResponse = await fetch('/users/me', {
+                headers: { 'Authorization': 'Bearer ' + data.access_token },
+            });
+            const me = await meResponse.json();
+            showMessage('Login successful! Welcome, ' + me.username + '.', false);
+        });
+    </script>
+</body>
+</html>

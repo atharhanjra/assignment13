@@ -34,12 +34,13 @@ class UserRead(BaseModel):
 class UserLogin(BaseModel):
     """Data needed to log in."""
 
-    username: str
+    email: EmailStr
     password: str
 
 
-class LoginResponse(BaseModel):
-    """What a successful login returns."""
+class TokenResponse(BaseModel):
+    """What a successful login returns: the JWT and the user's details."""
 
-    message: str
+    access_token: str
+    token_type: str = "bearer"
     user: UserRead

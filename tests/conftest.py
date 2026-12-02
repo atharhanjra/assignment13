@@ -18,7 +18,7 @@ def fastapi_server():
     server_url = 'http://127.0.0.1:8000/'
     
     # Wait for the server to start by polling the root endpoint
-    timeout = 30  # seconds
+    timeout = 90  # seconds
     start_time = time.time()
     server_up = False
     

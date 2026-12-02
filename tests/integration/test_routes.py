@@ -79,25 +79,57 @@ def test_register_invalid_data(changes):
     assert "error" in response.json()
 
 
-def test_login_success():
-    """The right username and password log in."""
+def test_login_success_returns_token():
+    """The right email and password return a JWT and the user."""
     client.post("/users/register", json=USER)
-    response = client.post("/users/login", json={"username": "alice", "password": "secret123"})
+    response = client.post("/users/login", json={"email": "alice@example.com", "password": "secret123"})
     assert response.status_code == 200
-    assert response.json()["message"] == "Login successful"
-    assert response.json()["user"]["username"] == "alice"
+    data = response.json()
+    assert data["token_type"] == "bearer"
+    assert data["access_token"]
+    assert data["user"]["username"] == "alice"
 
 
 @pytest.mark.parametrize("credentials", [
-    {"username": "alice", "password": "wrongpass"},
-    {"username": "nobody", "password": "secret123"},
+    {"email": "alice@example.com", "password": "wrongpass"},
+    {"email": "nobody@example.com", "password": "secret123"},
 ])
 def test_login_failure(credentials):
-    """A wrong password or unknown user returns 401."""
+    """A wrong password or unknown email returns 401."""
     client.post("/users/register", json=USER)
     response = client.post("/users/login", json=credentials)
     assert response.status_code == 401
-    assert response.json()["error"] == "Invalid username or password"
+    assert response.json()["error"] == "Invalid email or password"
+
+
+def test_me_with_valid_token():
+    """/users/me returns the logged-in user when given their token."""
+    client.post("/users/register", json=USER)
+    token = client.post(
+        "/users/login", json={"email": "alice@example.com", "password": "secret123"}
+    ).json()["access_token"]
+    response = client.get("/users/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    assert response.json()["username"] == "alice"
+
+
+@pytest.mark.parametrize("headers, expected_error", [
+    ({}, "Not authenticated"),
+    ({"Authorization": "Bearer not-a-real-token"}, "Invalid or expired token"),
+])
+def test_me_without_valid_token(headers, expected_error):
+    """/users/me returns 401 without a valid token."""
+    response = client.get("/users/me", headers=headers)
+    assert response.status_code == 401
+    assert response.json()["error"] == expected_error
+
+
+@pytest.mark.parametrize("path", ["/register", "/login"])
+def test_pages_load(path):
+    """The register and login pages are served."""
+    response = client.get(path)
+    assert response.status_code == 200
+    assert "<form" in response.text
 
 
 # ---------- Calculation routes (BREAD) ----------

@@ -26,9 +26,13 @@ def create_user(db: Session, user_in: UserCreate) -> User:
     return user
 
 
-def authenticate_user(db: Session, username: str, password: str):
-    """Return the user if the username and password match, otherwise None."""
-    user = db.query(User).filter(User.username == username).first()
+def authenticate_user(db: Session, username_or_email: str, password: str):
+    """Return the user if the username (or email) and password match, otherwise None."""
+    user = (
+        db.query(User)
+        .filter((User.username == username_or_email) | (User.email == username_or_email))
+        .first()
+    )
     if user is None or not verify_password(password, user.password_hash):
         return None
     return user

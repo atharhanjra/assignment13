@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 16px; }
+        .card { max-width: 380px; margin: 40px auto; background: #fff; padding: 24px;
+                border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
+        h1 { margin-top: 0; font-size: 1.5rem; }
+        label { display: block; margin-top: 12px; font-weight: bold; }
+        input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+        button { width: 100%; margin-top: 20px; padding: 10px; background: #2563eb; color: #fff;
+                 border: none; border-radius: 4px; font-size: 1rem; cursor: pointer; }
+        .success { color: #15803d; }
+        .error { color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>Create an account</h1>
+        <!-- novalidate turns off the browser's own checks so our JavaScript checks run -->
+        <form id="register-form" novalidate>
+            <label for="username">Username</label>
+            <input id="username" type="text">
+
+            <label for="email">Email</label>
+            <input id="email" type="email">
+
+            <label for="password">Password (at least 8 characters)</label>
+            <input id="password" type="password">
+
+            <label for="confirm-password">Confirm password</label>
+            <input id="confirm-password" type="password">
+
+            <button type="submit">Register</button>
+        </form>
+        <p id="message"></p>
+        <p>Already have an account? <a href="/login">Log in</a></p>
+    </main>
+
+    <script>
+        const form = document.getElementById('register-form');
+        const message = document.getElementById('message');
+
+        // Show a green success message or a red error message
+        function showMessage(text, isError) {
+            message.textContent = text;
+            message.className = isError ? 'error' : 'success';
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();  // stop the page from reloading
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            // Client-side checks: quick feedback before anything is sent to the server
+            if (username.length < 3) {
+                showMessage('Username must be at least 3 characters.', true);
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showMessage('Please enter a valid email address.', true);
+                return;
+            }
+            if (password.length < 8) {
+                showMessage('Password must be at least 8 characters.', true);
+                return;
+            }
+            if (password !== confirmPassword) {
+                showMessage('Passwords do not match.', true);
+                return;
+            }
+
+            // Send the data to the server, which validates it again with Pydantic
+            const response = await fetch('/users/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, email, password }),
+            });
+            const data = await response.json();
+
+            if (response.ok) {
+                showMessage('Registration successful! You can now log in.', false);
+                form.reset();
+            } else {
+                showMessage(data.error || 'Registration failed.', true);
+            }
+        });
+    </script>
+</body>
+</html>

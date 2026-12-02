@@ -4,11 +4,11 @@ A FastAPI calculator app with a secure user model, built for Module 10. Users ar
 
 ## Docker Hub
 
-Image: **https://hub.docker.com/r/atharhanjra/assignment12**
+Image: **https://hub.docker.com/r/atharhanjra/assignment13**
 
 ```
-docker pull atharhanjra/assignment12:latest
-docker run -p 8000:8000 atharhanjra/assignment12:latest
+docker pull atharhanjra/assignment13:latest
+docker run -p 8000:8000 atharhanjra/assignment13:latest
 ```
 
 Then open http://localhost:8000.
@@ -68,12 +68,36 @@ To run only the route integration tests:
 
     pytest tests/integration/test_routes.py
 
+## JWT Login and Registration (Module 13)
+
+- `POST /users/register` creates a user with a hashed password (201).
+- `POST /users/login` takes an email and password and returns a JWT, or 401 for wrong credentials.
+- `GET /users/me` returns the logged-in user and requires `Authorization: Bearer <token>`.
+
+### Running the Front-End
+
+1. Start the database and the app:
+   docker compose up -d db
+   python main.py
+
+2. Open http://127.0.0.1:8000/register to create an account, then http://127.0.0.1:8000/login to log in.
+
+Both pages check your input in the browser first (email format, password length, matching passwords), and the server checks it again with Pydantic. After logging in, the token is saved in `localStorage` and used to load your details from `/users/me`.
+
+### Running the Playwright Tests
+
+Make sure the database is running and nothing else is using port 8000 (the tests start their own server), then run:
+
+    pytest tests/e2e/ -v
+
+These open the pages in a browser and check valid registration and login, plus error cases: short password, invalid email, mismatched passwords, duplicate user, and wrong password.
+
 ## Running the Tests Locally
 
 1. Set up the project:
    ```
-   git clone https://github.com/atharhanjra/assignment12.git
-   cd assignment12
+   git clone https://github.com/atharhanjra/assignment13.git
+   cd assignment13
    python3 -m venv venv
    source venv/bin/activate
    pip install -r requirements.txt
@@ -104,4 +128,4 @@ The workflow in `.github/workflows/test.yml` runs on every push to `main`:
 
 1. **test:** runs all tests with a PostgreSQL service container
 2. **security:** builds the Docker image and scans it with Trivy
-3. **deploy:** pushes the image to Docker Hub as `atharhanjra/assignment12`
+3. **deploy:** pushes the image to Docker Hub as `atharhanjra/assignment13`
